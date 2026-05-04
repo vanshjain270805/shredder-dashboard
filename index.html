@@ -43,18 +43,15 @@ body {
   transform: scale(1.05);
 }
 
-/* VALUE */
 .value {
   font-size: 36px;
   margin-top: 10px;
 }
 
-/* STATUS COLORS */
 .green { color: #22c55e; }
 .red { color: #ef4444; }
 .yellow { color: #facc15; }
 
-/* ALERT */
 .alert {
   text-align: center;
   font-size: 24px;
@@ -75,7 +72,6 @@ body {
   width: 150px;
   height: 150px;
   border-radius: 50%;
-  background: conic-gradient(#22c55e 0%, #22c55e 50%, #1e293b 50%);
   margin: auto;
   display: flex;
   align-items: center;
@@ -86,13 +82,11 @@ body {
   font-size: 20px;
 }
 
-/* COMPRESSION */
 .timeline {
   text-align: center;
   font-size: 20px;
   margin-top: 20px;
 }
-
 </style>
 </head>
 
@@ -124,7 +118,7 @@ body {
 
 <div class="card">
   <h3>🌡 Temp Gauge</h3>
-  <div class="gauge"><span id="gaugeText">--</span></div>
+  <div class="gauge" id="gauge"><span id="gaugeText">--</span></div>
 </div>
 
 </div>
@@ -132,46 +126,53 @@ body {
 <div id="alertBox" class="alert green">SYSTEM NORMAL</div>
 
 <div class="timeline">
-  ⚙️ Compression Cycle: <span id="compression">IDLE</span>
+⚙️ Compression Cycle: <span id="compression">IDLE</span>
 </div>
 
 <script>
 
+// ===== YOUR GOOGLE SHEET CSV =====
 const url = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSPagIUlXL8iliuLkFDxLITgc8Y8XLeeGoKTvC4N5mzLtRmgtTraSraZYdBfudzqTxoX_vo6_IDOxZN/pub?output=csv";
 
 let lastCount = 0;
 let compStart = 0;
+let lastDetectionTime = 0;
 
 async function fetchData() {
 
-  const res = await fetch(url);
+  const res = await fetch(url + "&t=" + new Date().getTime());
   const text = await res.text();
   const rows = text.trim().split("\n");
-  const last = rows[rows.length-1].split(",");
+  const last = rows[rows.length - 1].split(",");
 
   let ir = last[1];
   let count = parseInt(last[2]);
   let temp = parseFloat(last[3]);
 
-  // UPDATE VALUES
+  // VALUES
   document.getElementById("papers").innerText = count;
   document.getElementById("temp").innerText = temp + "°C";
 
-  // STATUS
+  // STATUS (SMART)
   let statusEl = document.getElementById("status");
+
   if (ir == "1") {
-    statusEl.innerHTML = "<span class='green'>ACTIVE</span>";
+    lastDetectionTime = Date.now();
+  }
+
+  if (Date.now() - lastDetectionTime < 5000) {
+    statusEl.innerHTML = "<span class='green'>RUNNING</span>";
   } else {
     statusEl.innerHTML = "<span class='red'>IDLE</span>";
   }
 
   // GAUGE
   let percent = Math.min(temp / 50 * 100, 100);
-  document.querySelector(".gauge").style.background =
+  document.getElementById("gauge").style.background =
     `conic-gradient(#22c55e ${percent}%, #1e293b ${percent}%)`;
   document.getElementById("gaugeText").innerText = temp + "°C";
 
-  // ALERT
+  // ALERT SYSTEM
   let alert = document.getElementById("alertBox");
 
   if (count >= 50) {
@@ -203,6 +204,10 @@ async function fetchData() {
   lastCount = count;
 }
 
+// RUN IMMEDIATELY
+fetchData();
+
+// AUTO REFRESH EVERY 2 SEC
 setInterval(fetchData, 2000);
 
 </script>
